@@ -9,7 +9,7 @@ import logging
 import sys
 from typing import Any
 
-from .models import RuntimeParams, StepStatus
+from .models import RuntimeParams, WorkflowExecutionStatus
 from .runner import ArazzoRunner
 from .utils import set_log_level
 
@@ -242,22 +242,7 @@ async def handle_execute_workflow(runner: ArazzoRunner | None, args: argparse.Na
     print(f"\n=== Completed workflow: {args.workflow_id} ===")
     print(f"Outputs: {result}")
 
-    # Check for failure in outputs (if possible)
-    try:
-        state = None
-        for st in runner.execution_states.values():
-            if st.workflow_id == args.workflow_id:
-                state = st
-                break
-        if not state:
-            logger.error(f"Could not retrieve final execution state for {args.workflow_id}")
-            sys.exit(1)
-        last_step_id = list(state.status.keys())[-1] if state.status else None
-        all_success = not (last_step_id and state.status.get(last_step_id) == StepStatus.FAILURE)
-    except Exception as e:
-        logger.error(f"Error determining final workflow status: {e}", exc_info=True)
-        all_success = False
-
+    all_success = result.status == WorkflowExecutionStatus.WORKFLOW_COMPLETE
     sys.exit(0 if all_success else 1)
 
 
